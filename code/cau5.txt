@@ -1,0 +1,341 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  StyleSheet,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  Dimensions,
+} from 'react-native';
+
+const { width } = Dimensions.get('window');
+
+const App = () => {
+  const [images, setImages] = useState([]);
+  const [featuredImages, setFeaturedImages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [isGridView, setIsGridView] = useState(false);
+
+  // Fetch data from API
+  useEffect(() => {
+    const fetchImages = async () => {
+      try {
+        setLoading(true);
+        // Sử dụng JSONPlaceholder API cho demo - thay đổi URL theo API thực tế của bạn
+        const response = await fetch('https://68ce42166dc3f350777e7870.mockapi.io/store');
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch images');
+        }
+        
+        const data = await response.json();
+        setImages(data);
+        // Lấy 5 ảnh đầu làm featured images
+        setFeaturedImages(data.slice(0, 5));
+      } catch (err) {
+        setError(err.message);
+        console.error('Error fetching images:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchImages();
+  }, []);
+
+  // Toggle between ListView and GridView
+  const toggleView = () => {
+    setIsGridView(!isGridView);
+  };
+
+  // Render image item for main list
+  const renderImageItem = ({ item }) => {
+    const itemWidth = isGridView ? (width - 45) / 2 : width - 30;
+    
+    return (
+      <View style={[styles.imageItem, { width: itemWidth }]}>
+        <Image 
+          source={{ uri: item.img }} 
+          style={[styles.image, { height: isGridView ? 150 : 200 }]}
+          resizeMode="cover"
+        />
+        <View style={styles.imageInfo}>
+          <Text style={styles.imageTitle} numberOfLines={2}>
+            {item.name}
+          </Text>
+          <Text style={styles.imageId}>ID: {item.id}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  // Render featured image item for horizontal list
+  const renderFeaturedItem = ({ item }) => (
+    <View style={styles.featuredItem}>
+      <Image 
+        source={{ uri: item.thumbnailUrl }} 
+        style={styles.featuredImage}
+        resizeMode="cover"
+      />
+      <Text style={styles.featuredTitle} numberOfLines={1}>
+        {item.title}
+      </Text>
+    </View>
+  );
+
+  // Show loading indicator
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Đang tải hình ảnh...</Text>
+      </View>
+    );
+  }
+
+  // Show error message
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.errorText}>Lỗi: {error}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollContainer}>
+        {/* Header Section */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Gallery App</Text>
+          <Text style={styles.subtitle}>Khám phá bộ sưu tập hình ảnh đẹp</Text>
+        </View>
+
+        {/* Featured Images - Horizontal List */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Hình ảnh nổi bật</Text>
+          <FlatList
+            data={featuredImages}
+            renderItem={renderFeaturedItem}
+            keyExtractor={(item) => `featured-${item.id}`}
+            horizontal={true}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.featuredContainer}
+            ItemSeparatorComponent={() => <View style={styles.featuredSeparator} />}
+          />
+        </View>
+
+        {/* View Toggle Button */}
+        <View style={styles.toggleContainer}>
+          <TouchableOpacity 
+            style={[styles.toggleButton, !isGridView && styles.activeButton]} 
+            onPress={() => setIsGridView(false)}
+          >
+            <Text style={[styles.toggleText, !isGridView && styles.activeText]}>
+              ListView
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.toggleButton, isGridView && styles.activeButton]} 
+            onPress={() => setIsGridView(true)}
+          >
+            <Text style={[styles.toggleText, isGridView && styles.activeText]}>
+              GridView
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Main Gallery - ListView/GridView */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Tất cả hình ảnh ({isGridView ? 'Grid' : 'List'} View)
+          </Text>
+          <FlatList
+            data={images}
+            renderItem={renderImageItem}
+            keyExtractor={(item) => item.id.toString()}
+            numColumns={isGridView ? 2 : 1}
+            key={isGridView ? 'grid' : 'list'} // Force re-render when switching views
+            scrollEnabled={false} // Disable FlatList scroll since we're in ScrollView
+            contentContainerStyle={styles.galleryContainer}
+            columnWrapperStyle={isGridView ? styles.row : null}
+            ItemSeparatorComponent={() => <View style={styles.gallerySeparator} />}
+          />
+        </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Tổng cộng: {images.length} hình ảnh
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#dc3545',
+    textAlign: 'center',
+    marginHorizontal: 20,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingVertical: 30,
+    backgroundColor: '#fff',
+    marginBottom: 10,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#666',
+  },
+  section: {
+    backgroundColor: '#fff',
+    marginBottom: 10,
+    paddingVertical: 15,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginHorizontal: 20,
+    marginBottom: 15,
+  },
+  
+  // Featured Images Styles
+  featuredContainer: {
+    paddingHorizontal: 15,
+  },
+  featuredItem: {
+    alignItems: 'center',
+    width: 120,
+  },
+  featuredImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  featuredTitle: {
+    fontSize: 12,
+    color: '#666',
+    textAlign: 'center',
+  },
+  featuredSeparator: {
+    width: 15,
+  },
+
+  // Toggle Button Styles
+  toggleContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#fff',
+    marginBottom: 10,
+  },
+  toggleButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginHorizontal: 5,
+    backgroundColor: '#e9ecef',
+  },
+  activeButton: {
+    backgroundColor: '#007AFF',
+  },
+  toggleText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#666',
+  },
+  activeText: {
+    color: '#fff',
+  },
+
+  // Gallery Styles
+  galleryContainer: {
+    paddingHorizontal: 15,
+  },
+  imageItem: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+  },
+  imageInfo: {
+    padding: 12,
+  },
+  imageTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  imageId: {
+    fontSize: 12,
+    color: '#999',
+  },
+  row: {
+    justifyContent: 'space-between',
+  },
+  gallerySeparator: {
+    height: 10,
+  },
+
+  // Footer
+  footer: {
+    padding: 20,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 14,
+    color: '#666',
+    fontStyle: 'italic',
+  },
+});
+
+export default App;
