@@ -1,0 +1,161 @@
+import React, { useState, useEffect } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+} from 'react-native';
+import back from './assets/icon/back.svg';
+import cart from './assets/icon/cart.svg';
+
+import backMenu from './assets/icon/back1.svg';
+import home from './assets/icon/Home.svg';
+import menu from './assets/icon/menu.svg';
+
+export default function App() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isGrid, setIsGrid] = useState(true); // ✅ trạng thái Grid/List
+
+  useEffect(() => {
+    fetch('https://68ce42166dc3f350777e7870.mockapi.io/store')
+      .then((res) => res.json())
+      .then((data) => {
+        setData(data);
+        setLoading(false);
+      });
+  }, []);
+
+  const renderItem = ({ item }) => (
+    <View
+      style={[
+        styles.card,
+        isGrid ? styles.cardGrid : styles.cardList, // ✅ đổi style theo chế độ
+      ]}>
+      <Image
+        source={{ uri: item.img }}
+        style={isGrid ? styles.imgGrid : styles.imgList}
+      />
+      <View style={{ flex: 1, padding: 5 }}>
+        <Text numberOfLines={2} style={styles.name}>
+          {item.name}
+        </Text>
+        <Text style={styles.shop}>Shop: {item.shop}</Text>
+      </View>
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="blue" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      {/* ===== Header ===== */}
+      <View style={styles.header}>
+        <Text style={{ fontSize: 20, color: 'white', fontWeight: 'bold' }}>
+          🔍 Dây cáp usb
+        </Text>
+        <TouchableOpacity>
+          <Text style={{ color: 'white', fontSize: 18 }}>🛒</Text>
+        </TouchableOpacity>
+      </View>
+
+      
+
+      {/* Danh sách */}
+      <FlatList
+        data={data}
+        key={isGrid ? 'g' : 'l'}
+        numColumns={isGrid ? 2 : 1}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: 60 }}
+      />
+
+      {/* ===== Footer ===== */}
+      <View style={styles.footer}>
+        <Image source={menu} />
+        <Image source={home} />
+        <Image source={backMenu} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  header: {
+    backgroundColor: 'dodgerblue',
+    height: 50,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+  },
+  switchBtn: {
+    backgroundColor: 'blue',
+    padding: 10,
+    margin: 10,
+    alignItems: 'center',
+    borderRadius: 5,
+  },
+  card: {
+    backgroundColor: '#f8f8f8',
+    margin: 5,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  cardGrid: {
+    flex: 1,
+    maxWidth: '48%', // ✅ 2 cột
+  },
+  cardList: {
+    flexDirection: 'row',
+    width: '100%',
+  },
+  imgGrid: {
+    width: '100%',
+    height: 100,
+    resizeMode: 'cover',
+  },
+  imgList: {
+    width: 100,
+    height: 100,
+    resizeMode: 'cover',
+  },
+  name: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  shop: {
+    fontSize: 12,
+    color: 'gray',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 50,
+    backgroundColor: 'dodgerblue',
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  footerIcon: {
+    fontSize: 22,
+    color: 'white',
+  },
+});
