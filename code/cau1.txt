@@ -1,0 +1,159 @@
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  FlatList,
+  TouchableOpacity,
+} from 'react-native';
+import { useState, useEffect } from 'react';
+import back from './assets/icon/back.svg';
+import cart from './assets/icon/cart.svg';
+
+import backMenu from './assets/icon/back1.svg';
+import home from './assets/icon/Home.svg';
+import menu from './assets/icon/menu.svg';
+import { ActivityIndicator } from 'react-native';
+
+export default function App() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true); // trạng thái loading
+
+  useEffect(() => {
+    fetch('https://68ce42166dc3f350777e7870.mockapi.io/store')
+      .then((res) => res.json())
+      .then((data) => {
+        setData(data)
+        setLoading(!loading)
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
+  const renderItem = ({ item }) => (
+    <View style={styles.itemContainer}>
+      {/* Ảnh sản phẩm */}
+      <Image source={{ uri: item.img }} style={styles.productImage} />
+
+      {/* Tên và shop */}
+      <View style={styles.infoContainer}>
+        <Text numberOfLines={1} style={styles.productName}>
+          {item.name}
+        </Text>
+        <Text style={styles.shopName}>Shop {item.shop}</Text>
+      </View>
+
+      {/* Nút Chat */}
+      <TouchableOpacity style={styles.chatButton}>
+        <Text style={styles.chatText}>Chat</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      {loading ? (
+        <ActivityIndicator size="large" color="blue" />
+      ) : (
+        <>
+          {/* Header */}
+          <View style={styles.header}>
+            <Image source={back} style={styles.icon} />
+            <Text style={styles.headerTitle}>Chat</Text>
+            <Image source={cart} style={styles.icon} />
+          </View>
+
+          <Text style={styles.note}>
+            Bạn có thắc mắc với sản phẩm vừa xem đừng ngại chat với shop!
+          </Text>
+
+          {/* Danh sách sản phẩm */}
+          <FlatList
+            data={data}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={{ paddingBottom: 10 }}
+          />
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            <Image source={menu} style={styles.icon} />
+            <Image source={home} style={styles.icon} />
+            <Image source={backMenu} style={styles.icon} />
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#ecf0f1',
+  },
+  header: {
+    height: 50,
+    backgroundColor: '#2196F3',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  note: {
+    padding: 10,
+    fontSize: 14,
+    color: '#333',
+  },
+  itemContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    marginVertical: 2,
+    padding: 8,
+  },
+  productImage: {
+    width: 60,
+    height: 60,
+    resizeMode: 'cover',
+  },
+  infoContainer: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  productName: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  shopName: {
+    fontSize: 13,
+    color: 'red',
+  },
+  chatButton: {
+    backgroundColor: 'red',
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 4,
+  },
+  chatText: {
+    color: 'white',
+    fontWeight: 'bold',
+  },
+  footer: {
+    height: 50,
+    backgroundColor: '#2196F3',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  icon: {
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+  },
+});
